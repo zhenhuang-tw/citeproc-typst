@@ -17,6 +17,23 @@
 // Quote Functions
 // =============================================================================
 
+/// Get the quote characters for the current context
+///
+/// Uses the terms of ctx.locale, which is the locale of the layout being
+/// rendered (CSL-M) and includes the terms overridden by the style. Falls back
+/// to the built-in locale of the style's default language.
+#let _quote-chars(ctx) = {
+  let chars = get-quote-chars(ctx.style.at("default-locale", default: "en"))
+  let locale = ctx.at("locale", default: none)
+  if locale == none { return chars }
+  let terms = locale.at("terms", default: (:))
+  for name in chars.keys() {
+    let value = terms.at(name, default: none)
+    if type(value) == str and value != "" { chars.insert(name, value) }
+  }
+  chars
+}
+
 /// Apply quotes to text content
 ///
 /// - text: The text to quote
@@ -34,8 +51,7 @@
 #let count-quote-nesting(text, ctx) = {
   if text == none or type(text) != str { return 0 }
 
-  let lang = ctx.style.at("default-locale", default: "en")
-  let chars = get-quote-chars(lang)
+  let chars = _quote-chars(ctx)
 
   let level = 0
   let max-level = 0
@@ -71,8 +87,7 @@
 #let transform-quotes-at-level(text, ctx, level) = {
   if text == none or type(text) != str { return text }
 
-  let lang = ctx.style.at("default-locale", default: "en")
-  let chars = get-quote-chars(lang)
+  let chars = _quote-chars(ctx)
 
   // Treat authored typographic quotes as literal text. Only ASCII quotes are
   // normalized to locale quote marks.
@@ -213,8 +228,7 @@
 #let apply-quotes(content, ctx, level: 0) = {
   if content == none or content == "" or content == [] { return content }
 
-  let lang = ctx.style.at("default-locale", default: "en")
-  let chars = get-quote-chars(lang)
+  let chars = _quote-chars(ctx)
 
   // Alternate between outer and inner quotes based on level
   let is-inner = calc.rem(level, 2) == 1
