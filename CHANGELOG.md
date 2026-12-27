@@ -14,6 +14,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Locator ranges now follow the style's `page-range-format` instead of always being expanded. Without the attribute they are rendered as written (CSL 1.0.2), so Bluebook-style pinpoints such as "737-38" are no longer turned into "737–738". Locators with labels other than `page` keep their digits as written.
 - All CSL 1.0.2 name variables are now parsed and rendered. `contributor`, `compiler`, `organizer`, `chair`, `curator`, `editorial-director`, `executive-producer`, `guest`, `host`, `narrator`, `performer`, `producer`, `script-writer` and `series-creator` previously rendered as empty.
 - With BibTeX input, `title` with `form="short"` now uses the BibLaTeX `shorttitle` field. Previously only a `title-short` field was read, so the full title was always printed.
+- In note styles, the `disambiguate` condition is now also true for subsequent cites that are ambiguous in their short form. Ambiguity used to be judged by names and years only, so two works by the same author from different years, first cited in the same footnote, both became "Doe, supra note 5".
 
 ## [0.2.1] - 2026-06-23
 

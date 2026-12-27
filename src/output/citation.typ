@@ -126,7 +126,9 @@
 /// - position: Citation position ("first", "subsequent", "ibid", "ibid-with-locator")
 /// - suppress-affixes: If true, don't apply prefix/suffix (for multi-cite contexts)
 /// - first-note-number: Note number where this citation first appeared (for ibid/subsequent)
-/// - needs-disambiguate: If true, disambiguate condition returns true (CSL method 3)
+/// - needs-disambiguate: If true, disambiguate condition returns true (CSL method 3).
+///   An int is the number of disambiguate conditions that return true, and
+///   "subsequent" makes the condition true for non-first cites only.
 /// Returns: Typst content
 #let render-citation(
   entry,
@@ -162,7 +164,11 @@
     entry,
     cite-number: cite-number,
     abbreviations: abbreviations,
-    disambiguate: needs-disambiguate,
+    disambiguate: if needs-disambiguate == "subsequent" {
+      effective-position != POSITION.first
+    } else {
+      needs-disambiguate
+    },
   )
 
   let normalized-year-suffix = if year-suffix == none {

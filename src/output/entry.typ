@@ -105,7 +105,10 @@
     entry,
     cite-number: cite-number,
     abbreviations: abbreviations,
-    disambiguate: needs-disambiguate,
+    // "subsequent" concerns citations only
+    disambiguate: if needs-disambiguate == "subsequent" { false } else {
+      needs-disambiguate
+    },
   )
 
   // Inject year suffix and disambiguation info into context for rendering
