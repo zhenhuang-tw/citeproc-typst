@@ -694,7 +694,8 @@
   }
 
   // If disambiguation requires showing given name but form is "short",
-  // show the given name with family name in standard order (Given Family)
+  // show the given name with the family name, in the order set by
+  // name-as-sort-order (default: Given Family)
   if name-form == "short" and givenname-level > 0 {
     if givenname-level == 2 {
       // Level 2: full given name
@@ -707,8 +708,21 @@
       formatted-given = _initialize-given-name(given, init-sep, true, false)
       formatted-given = format-name-part(formatted-given, given-part-attrs)
     }
-    // CSL spec: disambiguated short names show as "G. Family" not "Family, G."
     if formatted-given != "" {
+      let use-sort-order = (
+        name-as-sort-order == "all"
+          or (name-as-sort-order == "first" and name-position == 1)
+      )
+      if use-sort-order and not is-chinese {
+        let family-part = if formatted-prefix == "" {
+          formatted-family
+        } else if prefix.ends-with("'") or prefix.ends-with("-") {
+          formatted-prefix + formatted-family
+        } else {
+          formatted-prefix + " " + formatted-family
+        }
+        return [#family-part#sort-separator#formatted-given]
+      }
       return [#formatted-given #formatted-family]
     }
     return formatted-family
