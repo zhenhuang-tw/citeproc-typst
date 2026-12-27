@@ -17,6 +17,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - In note styles, the `disambiguate` condition is now also true for subsequent cites that are ambiguous in their short form. Ambiguity used to be judged by names and years only, so two works by the same author from different years, first cited in the same footnote, both became "Doe, supra note 5".
 - Straight quotes in field values are now converted to the quote marks of the entry's own layout locale (CSL-M), including terms overridden by the style. The marks of the style's default locale were always used, so an English title in a Chinese style got 「」 instead of “”.
 - Short names that show a given name for disambiguation now respect `name-as-sort-order` and `sort-separator` ("Doe, Jane"). They were always rendered as "Jane Doe".
+- In note styles, subsequent cites now keep the given names added by the `all-names` and `primary-name` disambiguation rules, e.g. "Doe, Jane, supra note 1". They used to print the family name only. The `by-cite` rule is unchanged.
 
 ## [0.2.1] - 2026-06-23
 

@@ -665,11 +665,19 @@
   }
   // In note styles, subsequent cites use short form without disambiguation.
   // In author-date styles, all cites must render identically.
+  // The "all-names" and "primary-name" rules (and their "-with-initials"
+  // variants) disambiguate names, not only cites: ambiguous names are expanded
+  // in every cite, so subsequent cites keep the given name as well.
   let cite-position = ctx.at("position", default: POSITION.first)
   let is-note-style = ctx.at("style-class", default: "") == STYLE-CLASS.note
+  let citation-attrs = ctx.style.at("citation", default: none)
+  let givenname-rule = if citation-attrs == none { "by-cite" } else {
+    citation-attrs.at("givenname-disambiguation-rule", default: "by-cite")
+  }
   if (
     is-note-style
       and name-form == "short"
+      and givenname-rule == "by-cite"
       and (
         cite-position == POSITION.subsequent
           or cite-position == POSITION.ibid
