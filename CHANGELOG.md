@@ -16,6 +16,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - With BibTeX input, `title` with `form="short"` now uses the BibLaTeX `shorttitle` field. Previously only a `title-short` field was read, so the full title was always printed.
 - In note styles, the `disambiguate` condition is now also true for subsequent cites that are ambiguous in their short form. Ambiguity used to be judged by names and years only, so two works by the same author from different years, first cited in the same footnote, both became "Doe, supra note 5".
 - Straight quotes in field values are now converted to the quote marks of the entry's own layout locale (CSL-M), including terms overridden by the style. The marks of the style's default locale were always used, so an English title in a Chinese style got 「」 instead of “”.
+- Short names that show a given name for disambiguation now respect `name-as-sort-order` and `sort-separator` ("Doe, Jane"). They were always rendered as "Jane Doe".
 
 ## [0.2.1] - 2026-06-23
 
