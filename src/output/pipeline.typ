@@ -2,11 +2,13 @@
 //
 // Functions for processing entries through the full IR (Intermediate Representation) pipeline.
 
+#import "../core/constants.typ": POSITION, STYLE-CLASS
 #import "../core/state.typ": create-entry-ir
 #import "../data/sorting.typ": sort-bibliography-entries
 #import "../data/disambiguation.typ": apply-disambiguation
 #import "../core/mod.typ": make-cite-ref-label
-#import "helpers.typ": style-uses-citation-number
+#import "citation.typ": render-citation
+#import "helpers.typ": content-to-string, style-uses-citation-number
 #import "names-render.typ": (
   get-first-bib-names-node, render-names-for-bibliography,
 )
@@ -46,6 +48,80 @@
     }
   }
   count
+}
+
+// =============================================================================
+// Disambiguation of Subsequent Cites (note styles)
+// =============================================================================
+
+/// Check if a node, or any of its descendants, tests the disambiguate condition
+#let _node-tests-disambiguate(node) = {
+  if type(node) != dictionary { return false }
+  if "disambiguate" in node.at("attrs", default: (:)) { return true }
+  node.at("children", default: ()).any(_node-tests-disambiguate)
+}
+
+/// Check if a style tests the disambiguate condition in its citation layouts
+/// or in any macro
+#let _style-tests-disambiguate(style) = {
+  let citation = style.at("citation", default: none)
+  if citation == none { return false }
+  (
+    citation.at("layouts", default: ()).any(_node-tests-disambiguate)
+      or style
+        .at("macros", default: (:))
+        .values()
+        .any(_node-tests-disambiguate)
+  )
+}
+
+/// Mark entries whose subsequent cites are ambiguous
+///
+/// apply-disambiguation() compares names and dates and ignores the position of
+/// the cite. In note styles a subsequent cite is often shorter than the first
+/// one, e.g. "Doe, supra note 5" without a year, so two works by the same
+/// author from different years are distinct at first but not afterwards.
+/// Render the subsequent form of every cited entry and compare the results.
+///
+/// Such entries get needs-disambiguate: "subsequent", so that the disambiguate
+/// condition is true for their subsequent cites only.
+///
+/// - entries: Array of entry IRs with disambig field populated
+/// - citations: Citation info from collect-citations()
+/// - style: Parsed CSL style
+/// Returns: Array of entry IRs
+#let _mark-ambiguous-subsequent-cites(entries, citations, style) = {
+  if style.class != STYLE-CLASS.note or not _style-tests-disambiguate(style) {
+    return entries
+  }
+
+  let first-note-numbers = citations.at("first-note-numbers", default: (:))
+  let groups = (:)
+  for e in entries {
+    // Entries included through nocite have no cites to disambiguate
+    if e.key not in first-note-numbers { continue }
+    let rendered = content-to-string(render-citation(
+      e.entry,
+      style,
+      position: POSITION.subsequent,
+      first-note-number: first-note-numbers.at(e.key),
+      names-expanded: e.disambig.at("names-expanded", default: 0),
+      givenname-level: e.disambig.at("givenname-level", default: 0),
+      givenname-levels: e.disambig.at("givenname-levels", default: ()),
+    ))
+    if rendered == none or rendered == "" { continue }
+    groups.insert(rendered, groups.at(rendered, default: ()) + (e.key,))
+  }
+
+  let ambiguous = groups.values().filter(keys => keys.len() > 1).flatten()
+  entries.map(e => {
+    if (
+      e.key in ambiguous
+        and e.disambig.at("needs-disambiguate", default: false) == false
+    ) {
+      (..e, disambig: (..e.disambig, needs-disambiguate: "subsequent"))
+    } else { e }
+  })
 }
 
 // =============================================================================
@@ -103,7 +179,7 @@
   // Phase 3: Apply disambiguation
   let disambig-entries = apply-disambiguation(sorted-entries, style)
 
-  disambig-entries
+  _mark-ambiguous-subsequent-cites(disambig-entries, citations, style)
 }
 
 /// Get rendered bibliography entries
